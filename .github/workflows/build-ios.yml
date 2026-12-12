@@ -1,0 +1,37 @@
+
+name: Compiler Moto LED Sync
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Recuperer le code
+        uses: actions/checkout@v4
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Generer le projet Xcode
+        run: xcodegen generate
+
+      - name: Compiler l'application
+        run: xcodebuild -project MotoLEDSync.xcodeproj -scheme MotoLEDSync -sdk iphonesimulator -configuration Debug -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      - name: Creer l'archive
+        if: success()
+        run: cd build/Build/Products/Debug-iphonesimulator && zip -r "$GITHUB_WORKSPACE/MotoLEDSync-simulateur.zip" "Moto LED Sync.app"
+
+      - name: Publier le resultat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MotoLEDSync-build
+          path: MotoLEDSync-simulateur.zip
+          if-no-files-found: ignore
